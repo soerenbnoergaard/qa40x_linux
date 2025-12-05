@@ -115,22 +115,65 @@ non-network local connections being removed from access control list
 
 The error occurs before the UE is loaded.
 
+Running the application with logging enabled, `mono QA40x.exe -L`, the following log is generated:
+
+```
+Logging started.
+Assembly: QA40x, Version=1.1.6.8, Culture=neutral, PublicKeyToken=null
+Version: 1.201
+File logging started @ 12/05/2025 19:23:20
+Default settings file not found. It was created
+Server started listening on port 9402
+Exception: A null reference or invalid value was found [GDI+ status: InvalidParameter] Unhandled thread exception
+```
 
 #### "Patch"
 
 The QA40x.exe file can be patched using the following commands:
 
-    sed -i 's/MainWindowSize/XainWindowSize/g'
-    sed -i 's/MainWindowLocation/XainWindowLocation/g'
+```bash
+sed -i 's/MainWindowSize/XainWindowSize/g' QA40x.exe
+sed -i 's/MainWindowLocation/XainWindowLocation/g' QA40x.exe
+```
 
 In v1.201, a change was made that saves/restores window size and position when the program is shut down/started.
-This is done using the `ApplicationSettingsBase` class with the `UserScopedSetting`, supposedly meant to write/read files from `user.config`.
-It appears the this may not be well supported in Mono/Linux?
 
-The patch is not perfect, though:
-The the UI opens, all the buttons are gone!
-Looking at the decompilation, it looks like the `MainWindowsSize` and `MainWindowLocation` are loaded in the beginning of a method.
-Maybe the patch causes the the setting loader to throw an exception (which is caught more gracefully than the origian lerror) before the UI building is complete?
+- This is done using the `ApplicationSettingsBase` class with the `UserScopedSetting`, supposedly meant to write/read files from `user.config`.
+- It appears the this may not be well supported in Mono/Linux?
+- On further inspection, this does not appear to be the error in itself.
+- I believe the patch causes the the setting loader to throw an exception before the UI building is complete?
+- The the UI opens, but all the buttons are gone!
+- Looking at the decompilation, it looks like the `MainWindowsSize` and `MainWindowLocation` are loaded in the beginning of a method, followed by (maybe) some more GUI code?
+
+When the "patch" is added, the Log looks like this:
+
+```
+Logging started.
+Assembly: QA40x, Version=1.1.6.8, Culture=neutral, PublicKeyToken=null
+Version: 1.201
+File logging started @ 12/05/2025 19:28:52
+Default settings file not found. It was created
+Server started listening on port 9402
+Exception: MainWindowLocation Unhandled thread exception
+Exception: MainWindowLocation Unhandled thread exception
+The webserver has stopped. Webserver exception: Thread was being aborted.
+The webserver may have failed to start listening on the specified port. It may require the application to run with admin privs OR a namespace reservation needs to be made on the port you desire. For example, for port 9402:netsh http add urlacl url=http://*:9402/ user=DOMAIN\userTo check entries, use: netsh http show urlacl
+```
+
+(For reference, a v1.200 log looks like this:)
+
+```
+File logging started @ 12/05/2025 19:30:30
+Default settings file not found. It was created
+Server started listening on port 9402
+Form1_FormClosing
+The webserver has stopped. Webserver exception: Listener closed
+The webserver may have failed to start listening on the specified port. It may require the application to run with admin privs OR a namespace reservation needs to be made on the port you desire. For example, for port 9402:netsh http add urlacl url=http://*:9402/ user=DOMAIN\userTo check entries, use: netsh http show urlacl
+Exiting user code...
+```
+
+So it does look like the "patched" MainWindowLocation is causing an exception (= and a popup window) so the rest of the code in the method is not run.
+The real error is probably later in the chain (as indicated by the original backtrace, it could be near SplitContainer?)
 
 #### Status
 
