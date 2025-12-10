@@ -17,6 +17,21 @@ wine  setup_QA40x_1.197.exe
 
 After installation, copy the `QA40x` directory (the directoyy that contains `QA40x.exe`) from `~/.wine/drive_c/Program Files (x86)/QuantAsylum/` into this repo.
 
+## First time use requires firmware update
+
+Unfortunately, the firmware cannot be updated from Linux, and this has to be done the first time the device is used.
+
+Instead, install the same version (e.g. v.1.197) on a Windows PC and do the initial firmware update there.
+
+Alternatively, install Windows in a VirtualBox and use USB pass-through.
+You have to set up the automatic USB detection in VirtualBox, because the VID and PID change quickly to the NXP bootloader when flashing, so doing it manually is too slow.
+Here are the two USB VID:PID pairs to add to VirtualBox:
+
+- QuantAsylum QA403: 16c0:4E39
+- NXP bootloader: 1fc9:0022
+
+Once the firmware is updated, the device seems to work fine with Linux.
+
 ## Running Q40x on Linux
 
 The program is build into a Debian 13 Docker as this has Mono version 6.12, which is recommended in the QA40x Linux documentation.
